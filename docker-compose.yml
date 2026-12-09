@@ -1,0 +1,39 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: shopverse-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: shopverse
+      POSTGRES_PASSWORD: shopverse
+      POSTGRES_DB: shopverse
+    ports:
+      - '5432:5432'
+    volumes:
+      - shopverse_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U shopverse -d shopverse']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  test-db:
+    image: postgres:16-alpine
+    container_name: shopverse-test-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: shopverse
+      POSTGRES_PASSWORD: shopverse
+      POSTGRES_DB: shopverse_test
+    ports:
+      - '5433:5432'
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U shopverse -d shopverse_test']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  shopverse_pgdata:
