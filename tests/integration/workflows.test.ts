@@ -111,9 +111,9 @@ run('integration: order/refund/complaint/support workflows', () => {
     const { createOrder } = await import('@/services/order.service');
     const { getOrCreateCart } = await import('@/services/cart.service');
     const cart = await getOrCreateCart(userId);
-    // cart was cleared by previous order; add more than available (3)
-    await prisma.cartItem.create({ data: { cartId: cart.id, productId, quantity: 3 } }).catch(async () => {
-      await prisma.cartItem.updateMany({ where: { cartId: cart.id, productId }, data: { quantity: 3 } });
+    // cart was cleared by previous order; request 4 while only 3 remain
+    await prisma.cartItem.create({ data: { cartId: cart.id, productId, quantity: 4 } }).catch(async () => {
+      await prisma.cartItem.updateMany({ where: { cartId: cart.id, productId }, data: { quantity: 4 } });
     });
     await expect(createOrder(userId, addressId, 'COD')).rejects.toThrow(/Insufficient stock|Only 3|stock/i);
     const p = await prisma.product.findUnique({ where: { id: productId } });
