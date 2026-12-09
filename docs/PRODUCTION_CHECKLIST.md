@@ -1,0 +1,56 @@
+# Shopverse Production Checklist
+
+Status key: ✅ verified · ⏳ prepared/not yet executed · ⛔ blocked on credentials
+
+## Environment variables (exact names used by the code)
+
+| Variable | Scope | Required | Notes |
+|---|---|---|---|
+| `DATABASE_URL` | Production | ✔ | Supabase **transaction pooler** `:6543` with `?pgbouncer=true` (serverless runtime) |
+| `DIRECT_URL` | Production | ✔ | Supabase direct/session `:5432` — used by `prisma migrate deploy` only |
+| `JWT_SECRET` | Production | ✔ | ≥32 random chars, unique per deployment; auth fails closed without it. **Never** reuse the local dev secret |
+| `JWT_EXPIRES_IN` | Production | optional | Defaults to `7d` |
+| `NEXT_PUBLIC_SUPABASE_URL` | Prod + Preview | ✔* | *Supabase JS integration; app degrades gracefully if absent |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Prod + Preview | ✔* | Publishable (browser-safe) key only — never a secret/`service_role` key |
+| `NEXT_PUBLIC_APP_URL` | Production | optional | Reserved for links/emails; not read by current code |
+| `NODE_ENV` | — | auto | Vercel sets `production`; gates demo-token exposure + cookie `Secure` |
+| `ALLOW_DEMO_USERS` | **must be unset/false in prod** | — | Seed creates known-password demo users only outside production unless this is explicitly `true` |
+| `TEST_DATABASE_URL` | CI/tests only | — | Never set in production scopes |
+
+## Pre-deploy ⏳
+
+- [ ] Fresh source `pg_dump -Fc` backup outside the repo; restore-list verified
+- [ ] Destination inspected (empty or app-schema only); conflicts resolved, nothing overwritten
+- [ ] `npx prisma migrate deploy` against destination via `DIRECT_URL` — ⛔ blocked on DB password
+- [ ] Row counts match `SUPABASE_MIGRATION.md` §2 exactly; `pg_constraint` unvalidated = 0
+- [ ] `npm install && npx prisma validate && npx prisma generate && npx tsc --noEmit && npm run lint && npm run build` — ✅ verified locally (commit `bf0a6ce`)
+- [ ] GitHub CI green (`.github/workflows/ci.yml`: unit + integration on Linux Postgres) — ⏳ see run on the repo Actions tab
+
+## Security audit ✅ (verified on production build, local DB)
+
+- Unauthenticated → protected APIs: **401** · Customer → admin/team/notes APIs: **403** ·
+  Non-owner customer → order/tracking: **403** · Garbage token: **401**
+- Password reset: production API returns **no token** (demo-token path is dev-only) ✅
+- Demo users: not seeded in production ✅ · Mock payments + simulated tracking labelled in UI/API/schema ✅
+- Cookies httpOnly + `Secure` in production + `SameSite=Lax`; bcrypt(12); Zod-validated inputs;
+  Prisma-parameterized queries; security headers in `next.config.mjs`; audit logs on admin mutations ✅
+- ⚠️ Remaining: in-memory rate limiter is per-instance on serverless (documented);
+  reset emails not integrated; rotate any demo accounts that exist in a real database.
+
+## Post-deploy verification (run against the real URL) ⏳
+
+1. `GET /api/health` → 200 `{status:"ok", db:true}` (503 degraded if DB down)
+2. Homepage: 60 products load, categories = 8, images render
+3. Search / category filter / price sort / pagination / product detail
+4. Register → login → logout; invalid login rejected; protected routes redirect
+5. Cart add/update/remove + stock validation; COD and mock checkout create orders
+6. Tracking + status history; cancel restores stock; refund (dup blocked, admin approve/reject);
+   complaint create/assign/status; ticket create/message/resolve; team board (403 for customers);
+   chatbot intents; admin dashboard stats + product/order management
+7. Re-run the 401/403 probes above against the deployed URL
+
+## Known limitations (unchanged by deployment)
+
+Real payment gateway, real courier tracking, and email delivery are **not**
+integrated — mock payments and simulated shipments are labelled as such in the
+UI, API responses, and schema (`isMock`, `isSimulated`).
