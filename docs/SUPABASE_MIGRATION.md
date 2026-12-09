@@ -1,8 +1,19 @@
 # Supabase PostgreSQL Migration Plan
 
-**Status: NOT YET EXECUTED — blocked on PostgreSQL credentials (see §1).**
-The Supabase *JS/SSR* integration is live and verified. What remains is pointing
-**Prisma** at Supabase *PostgreSQL* and transferring the existing data there.
+**Status: MIGRATED & VERIFIED (2026-12-10).** Prisma schema was applied with
+`migrate deploy` and the full source data restored **data-only** (explicit
+dependency-ordered table restores; `_prisma_migrations` excluded). Destination
+counts match the source baseline in §2 exactly (60 products / 60 active,
+8 categories, 5 users, 4 orders, and all child tables; the only count delta is
+one extra pending `password_reset_tokens` row created via the live site during
+cutover — benign). Project ref `gfixrputopvsjhuctmov`, region
+`ap-southeast-2`, session pooler
+`aws-1-ap-southeast-2.pooler.supabase.com:5432` for migrations/restore and
+transaction pooler `:6543` for the app. **Remaining step:** ensure the Vercel
+project serving the production domain has `DATABASE_URL` set to *this*
+project's transaction-pooler string (`…pooler.supabase.com:6543/postgres?schema=public&pgbouncer=true`) —
+the deployed app otherwise reaches a different, empty database
+(`/api/health` → `reason:"schema_not_applied"`).
 Prisma stays the ORM; custom JWT auth stays unchanged.
 
 ## 1. Blocker: database credentials

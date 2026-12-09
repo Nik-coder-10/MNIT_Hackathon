@@ -1,19 +1,22 @@
 # Vercel Deployment Guide
 
-**Status: NOT DEPLOYED.** No Vercel CLI/auth is available in the working
-environment, and the production database (Supabase PostgreSQL) is not yet
-credentialed — see `SUPABASE_MIGRATION.md`. This document is the exact,
-ready-to-execute procedure; nothing below has been run against Vercel yet, and
-no deployment URL exists.
+**Status: DEPLOYED at https://shoppverse.vercel.app** (GitHub→Vercel
+auto-deploy verified: pushes deploy live in ~1 minute). Supabase PostgreSQL
+migration is complete (see `SUPABASE_MIGRATION.md`). One known issue at
+last check: the deployed app reaches *a* database (`/api/health` → `db:true`)
+but reports `schema_not_applied` — its `DATABASE_URL` does not point at the
+migrated Supabase project (ref `gfixrputopvsjhuctmov`). Correcting that env
+var to the transaction-pooler string for this project + redeploying resolves
+it; no code change needed. This document remains the operating procedure.
 
 ## Configuration in repo
 
 - `vercel.json` — framework `nextjs`, install `npm install`, build
   `npm run build` (= `prisma generate && next build`), dev `npm run dev`,
-  function region pinned to `bom1` (Mumbai). **Verify `bom1` matches your
-  Supabase project region** (Dashboard → Project Settings → General); change
-  the region there if it differs — co-locating functions with the database
-  materially reduces API latency.
+  function region pinned to `syd1` (Sydney), matching the Supabase project
+  region `ap-southeast-2` — co-locating functions with the database
+  materially reduces API latency. Change it in `vercel.json` if the
+  Supabase project ever moves regions.
 - Prisma: `binaryTargets = ["native", "rhel-openssl-3.0.x"]` so the generated
   client includes the serverless (AWS Lambda/RHEL) engine. The client is a
   globalThis singleton (`src/lib/db.ts`) — one client per warm instance,

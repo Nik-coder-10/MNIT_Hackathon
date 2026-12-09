@@ -4,5 +4,5 @@
   "installCommand": "npm install",
   "buildCommand": "npm run build",
   "devCommand": "npm run dev",
-  "regions": ["bom1"]
+  "regions": ["syd1"]
 }
