@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { TOKEN_COOKIE, verifyToken } from '@/lib/auth/jwt';
+import { updateSession } from '@/utils/supabase/middleware';
 
 const PUBLIC_API = [
   /^\/api\/health$/,
@@ -19,7 +20,7 @@ function isStaffApi(path: string) {
   return STAFF_API.some((re) => re.test(path));
 }
 
-export async function middleware(req: NextRequest) {
+async function handleShopverse(req: NextRequest): Promise<NextResponse> {
   const { pathname } = req.nextUrl;
   const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '') ||
     req.cookies.get(TOKEN_COOKIE)?.value;
@@ -66,6 +67,29 @@ export async function middleware(req: NextRequest) {
   return NextResponse.next();
 }
 
+/**
+ * Runs Shopverse's own JWT/RBAC gating, then forwards any refreshed
+ * Supabase session cookies onto the response. Supabase is additive here:
+ * Shopverse auth (Prisma + JWT) remains the source of truth for the store,
+ * and updateSession is a safe no-op when Supabase env vars are absent.
+ */
+export async function middleware(req: NextRequest) {
+  const supabaseResponse = await updateSession(req);
+  const response = await handleShopverse(req);
+  for (const cookie of supabaseResponse.cookies.getAll()) {
+    response.cookies.set(cookie.name, cookie.value, cookie);
+  }
+  return response;
+}
+
 export const config = {
-  matcher: ['/api/:path*', '/admin/:path*', '/account/:path*', '/checkout/:path*'],
+  matcher: [
+    '/api/:path*',
+    '/admin/:path*',
+    '/account/:path*',
+    '/checkout/:path*',
+    // Supabase session refresh also runs on public pages so server/client
+    // helpers always see a fresh session when one exists.
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+  ],
 };

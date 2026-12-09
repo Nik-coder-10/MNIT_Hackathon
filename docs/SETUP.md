@@ -33,6 +33,25 @@ Edit `.env`:
 
 Never commit `.env`.
 
+### Optional: Supabase integration
+
+Shopverse's store data and auth remain on Prisma/PostgreSQL + its own JWT.
+Supabase is wired in **additively** for projects that want it (e.g. a future
+feature backed by Supabase tables/storage):
+
+```bash
+npm install @supabase/supabase-js @supabase/ssr
+```
+
+Put values in `.env.local` (gitignored — see `.env.example`):
+`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+(the publishable key is browser-safe; **never** expose a `service_role`/secret
+key in `NEXT_PUBLIC_*`). Helpers live in `src/utils/supabase/`
+(`client.ts` browser, `server.ts` server components, `middleware.ts` session
+refresh, wired into `src/middleware.ts`). Visit `/supabase` to see the
+connection status. The Supabase agent skill is installed under
+`.agents/skills/supabase/` for AI coding tools.
+
 ## 3. PostgreSQL
 
 **Option A — Docker (recommended):**
