@@ -3,11 +3,11 @@
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, BadgePercent, RotateCcw, ShieldCheck, Truck } from 'lucide-react';
-import { api } from '@/lib/api-client';
+import { api, classifyLoadError, type LoadFailure } from '@/lib/api-client';
 import type { ProductLike } from '@/lib/format';
 import { ProductCard, ProductImg } from '@/components/product-card';
 import { PageShell } from '@/components/layout';
-import { Spinner } from '@/components/ui';
+import { Button, Spinner } from '@/components/ui';
 
 interface Category {
   id: string;
@@ -42,25 +42,36 @@ function HomeContent() {
   const [featured, setFeatured] = useState<ProductLike[]>([]);
   const [recent, setRecent] = useState<ProductLike[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failure, setFailure] = useState<LoadFailure | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
+    let cancelled = false;
     (async () => {
+      setLoading(true);
+      setFailure(null);
       try {
         const [cats, feat, rec] = await Promise.all([
           api<Category[]>('/api/categories'),
           api<ProductLike[]>('/api/products?sort=rating&order=desc&limit=10'),
           api<ProductLike[]>('/api/products?sort=createdAt&order=desc&limit=10'),
         ]);
+        if (cancelled) return;
         setCategories(cats);
         setFeatured(feat);
         setRecent(rec);
-      } catch {
-        // leave sections empty; a banner explains demo needs a seeded DB
+      } catch (error) {
+        // Keep failure states distinct: network unreachable vs API/database
+        // error vs a successful-but-empty catalogue are different problems.
+        if (!cancelled) setFailure(classifyLoadError(error));
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     })();
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [retryKey]);
 
   return (
     <PageShell>
@@ -94,14 +105,36 @@ function HomeContent() {
 
       {loading ? (
         <Spinner label="Loading products from the store…" />
+      ) : failure?.kind === 'network' ? (
+        <div className="mt-8 rounded-lg border border-red-200 bg-red-50 px-4 py-4 text-sm text-red-800" role="alert">
+          <p className="font-semibold">Could not reach the Shopverse server.</p>
+          <p className="mt-1">Your connection to the store failed before any product data was returned. Check that the application server is running and your network connection is up, then try again.</p>
+          <Button variant="outline" className="mt-3 bg-white" onClick={() => setRetryKey((k) => k + 1)}>Retry</Button>
+        </div>
+      ) : failure?.kind === 'api' ? (
+        <div className="mt-8 rounded-lg border border-red-200 bg-red-50 px-4 py-4 text-sm text-red-800" role="alert">
+          <p className="font-semibold">Products could not be loaded (server error).</p>
+          <p className="mt-1">
+            The store API responded with HTTP {failure.status}
+            {failure.message ? `: ${failure.message}` : ''}. This usually means the server-side database is
+            unreachable or misconfigured — refreshing alone will not fix it until the server is healthy.
+          </p>
+          <Button variant="outline" className="mt-3 bg-white" onClick={() => setRetryKey((k) => k + 1)}>Retry</Button>
+        </div>
       ) : (
         <>
           {categories.length === 0 && featured.length === 0 ? (
-            <div className="mt-8 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-              No products loaded yet. Start PostgreSQL, run <code className="font-mono">npm run db:seed</code>, then refresh.
+            <div className="mt-8 rounded-lg border border-amber-200 bg-amber-50 px-4 py-4 text-sm text-amber-800" role="status">
+              <p className="font-semibold">No products in the catalogue yet.</p>
+              <p className="mt-1">
+                The store responded successfully, but the catalogue is empty. If you administer this deployment,
+                seed the database with <code className="font-mono">npm run db:seed</code> and refresh this page.
+              </p>
+              <Button variant="outline" className="mt-3 bg-white" onClick={() => setRetryKey((k) => k + 1)}>Retry</Button>
             </div>
           ) : null}
 
+          {categories.length > 0 ? (
           <section className="mt-10">
             <h2 className="mb-4 text-xl font-bold text-ink">Shop by category</h2>
             <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -118,6 +151,7 @@ function HomeContent() {
               ))}
             </div>
           </section>
+          ) : null}
 
           <ProductRow title="Featured products" products={featured} />
           <ProductRow title="Recently added" products={recent} />

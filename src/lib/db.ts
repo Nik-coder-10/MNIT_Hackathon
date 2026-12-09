@@ -8,6 +8,10 @@ export const prisma =
     log: process.env.NODE_ENV === 'development' ? ['error', 'warn'] : ['error'],
   });
 
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
+// Cache on globalThis unconditionally: in serverless runtimes (Vercel) the
+// module may be evaluated more than once per warm instance, and reusing one
+// client avoids exhausting pooled database connections. Production database
+// access must still go through a pooler (see docs/DEPLOYMENT.md).
+globalForPrisma.prisma = prisma;
 
 export default prisma;

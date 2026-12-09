@@ -3,12 +3,21 @@
 // mutations happen inside Prisma transactions (see src/services).
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  // "native" for local dev; rhel-openssl-3.0.x is the binary Vercel/AWS
+  // serverless functions run, so the generated client works when deployed.
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
   provider = "postgresql"
+  // Runtime: pooled connection (e.g. Supabase transaction pooler on :6543
+  // with ?pgbouncer=true) so serverless instances don't exhaust connections.
   url      = env("DATABASE_URL")
+  // Migrations/introspection: direct (non-pooled) connection, e.g. Supabase
+  // direct :5432 / session pooler. Falls back to DATABASE_URL semantics when
+  // a deployment sets both to the same value (local dev does this).
+  directUrl = env("DIRECT_URL")
 }
 
 // ---------------------------------------------------------------------------

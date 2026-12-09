@@ -85,5 +85,25 @@ export function apiWithMeta<T>(path: string, init: RequestInit = {}): Promise<{ 
   })();
 }
 
+export type LoadFailure =
+  | { kind: 'network'; message: string }
+  | { kind: 'api'; message: string; status: number };
+
+/**
+ * Classifies a failed data load for honest UI states: a thrown TypeError from
+ * fetch() means the server could not be reached at all (network), while an
+ * ApiError means the server responded with an error (e.g. database failure).
+ * Pages must NOT conflate these with a legitimately empty result set.
+ */
+export function classifyLoadError(error: unknown): LoadFailure {
+  if (error instanceof ApiError) {
+    return { kind: 'api', status: error.status, message: error.message };
+  }
+  return {
+    kind: 'network',
+    message: error instanceof Error ? error.message : 'Network request failed',
+  };
+}
+
 export const json = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });
 export const patchJson = (body: unknown): RequestInit => ({ method: 'PATCH', body: JSON.stringify(body) });

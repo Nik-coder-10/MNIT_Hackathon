@@ -8,6 +8,10 @@ interface Bucket {
 
 // Simple in-process fixed-window limiter. A distributed deployment should
 // replace this with Redis; it is intentionally dependency-free here.
+// SERVERLESS NOTE (Vercel): state is per warm function instance and resets
+// on cold start, so limits are approximate under scale-out. That is an
+// accepted trade-off for this deployment; for strict enforcement move these
+// buckets to a shared store (e.g. Upstash Redis). See docs/DEPLOYMENT.md.
 const buckets = new Map<string, Bucket>();
 
 export function rateLimit(opts: {

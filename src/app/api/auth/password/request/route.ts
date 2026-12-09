@@ -23,10 +23,18 @@ export const POST = apiHandler(async (req: NextRequest) => {
         expiresAt: new Date(Date.now() + 60 * 60 * 1000),
       },
     });
-    // NOTE: no email provider is configured in this open-source demo. The
-    // token is returned in the response so the flow is fully testable.
+    // No email provider is configured in this open-source demo, so outside
+    // production the token is returned in the response to keep the flow
+    // testable. In production the token is NEVER exposed via the API — it
+    // must be delivered through a real mailer (see docs/DEPLOYMENT.md).
+    if (process.env.NODE_ENV !== 'production') {
+      return success(
+        { demoToken: token, note: 'No email is sent in this demo. Use this token within 1 hour.' },
+        'If the account exists, a password reset token has been generated',
+      );
+    }
     return success(
-      { demoToken: token, note: 'No email is sent in this demo. Use this token within 1 hour.' },
+      null,
       'If the account exists, a password reset token has been generated',
     );
   }

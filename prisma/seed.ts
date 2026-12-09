@@ -121,12 +121,23 @@ async function main() {
     categoryIds.set(c.slug, cat.id);
   }
 
-  // Demo users (documented in README — change passwords outside local dev)
-  const demoUsers: { email: string; name: string; role: string; password: string }[] = [
-    { email: 'admin@shopverse.local', name: 'Platform Admin', role: 'ADMIN', password: 'Admin@123' },
-    { email: 'support@shopverse.local', name: 'Support Agent', role: 'SUPPORT_AGENT', password: 'Support@123' },
-    { email: 'customer@shopverse.local', name: 'Demo Customer', role: 'CUSTOMER', password: 'Customer@123' },
-  ];
+  // Demo users are seeded ONLY outside production (or when explicitly
+  // opted in with ALLOW_DEMO_USERS=true). Known-password accounts must
+  // never be created silently in a production database. See docs/DEPLOYMENT.md.
+  const allowDemoUsers =
+    process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEMO_USERS === 'true';
+  const demoUsers: { email: string; name: string; role: string; password: string }[] = allowDemoUsers
+    ? [
+        { email: 'admin@shopverse.local', name: 'Platform Admin', role: 'ADMIN', password: 'Admin@123' },
+        { email: 'support@shopverse.local', name: 'Support Agent', role: 'SUPPORT_AGENT', password: 'Support@123' },
+        { email: 'customer@shopverse.local', name: 'Demo Customer', role: 'CUSTOMER', password: 'Customer@123' },
+      ]
+    : [];
+  if (!allowDemoUsers) {
+    console.warn(
+      '[seed] Production mode: skipping demo users (set ALLOW_DEMO_USERS=true only for a throwaway staging database).',
+    );
+  }
   const userIds = new Map<string, string>();
   for (const u of demoUsers) {
     const user = await prisma.user.upsert({
@@ -191,15 +202,19 @@ async function main() {
     }
   }
 
-  // A few approved example reviews on the first products (from demo customer)
-  const customerId = userIds.get('customer@shopverse.local')!;
-  const firstProducts = await prisma.product.findMany({ take: 5, orderBy: { createdAt: 'asc' } });
+  // A few approved example reviews on the first products (from demo customer;
+  // skipped automatically when demo users were not seeded, e.g. production).
+  const customerId = userIds.get('customer@shopverse.local');
+  const firstProducts = customerId
+    ? await prisma.product.findMany({ take: 5, orderBy: { createdAt: 'asc' } })
+    : [];
   const samples = [
     { rating: 5, title: 'Great quality', body: 'Exactly as described. Delivery was quick and packaging was neat.' },
     { rating: 4, title: 'Good value for money', body: 'Works well for daily use. Would buy again.' },
     { rating: 5, title: 'Exceeded expectations', body: 'Better than expected at this price point. Recommended.' },
   ];
   for (const [idx, product] of firstProducts.entries()) {
+    if (!customerId) break;
     const s = samples[idx % samples.length];
     await prisma.productReview.upsert({
       where: { productId_userId: { productId: product.id, userId: customerId } },
@@ -214,7 +229,11 @@ async function main() {
     prisma.user.count(),
   ]);
   console.log(`Seed complete: ${categoryCount} categories, ${productCount} products, ${userCount} users.`);
-  console.log('Demo logins: admin@shopverse.local / Admin@123 · support@shopverse.local / Support@123 · customer@shopverse.local / Customer@123');
+  if (allowDemoUsers) {
+    console.log('Demo logins: admin@shopverse.local / Admin@123 · support@shopverse.local / Support@123 · customer@shopverse.local / Customer@123');
+  } else {
+    console.log('No demo users seeded (production). Create the first admin via /register then promote the role in the database, or seed a staging DB with ALLOW_DEMO_USERS=true.');
+  }
 }
 
 main()

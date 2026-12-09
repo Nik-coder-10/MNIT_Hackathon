@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Search } from 'lucide-react';
-import { api, apiWithMeta } from '@/lib/api-client';
+import { api, apiWithMeta, classifyLoadError, type LoadFailure } from '@/lib/api-client';
 import type { ProductLike } from '@/lib/format';
 import { PageShell } from '@/components/layout';
 import { ProductCard } from '@/components/product-card';
@@ -19,6 +19,8 @@ function ProductsContent() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
+  const [failure, setFailure] = useState<LoadFailure | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
 
   const [search, setSearch] = useState(params.get('search') ?? '');
   const [category, setCategory] = useState(params.get('category') ?? '');
@@ -55,12 +57,14 @@ function ProductsContent() {
     apiWithMeta<ProductLike[]>(`/api/products?${query}`)
       .then(({ data, meta }) => {
         if (cancelled) return;
+        setFailure(null);
         setProducts(data);
         setTotal(meta?.total ?? data.length);
         setTotalPages(meta?.totalPages ?? 1);
       })
-      .catch(() => {
-        if (!cancelled) setProducts([]);
+      .catch((error) => {
+        // Distinct from "no matches": the catalogue could not be loaded at all.
+        if (!cancelled) setFailure(classifyLoadError(error));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -68,7 +72,7 @@ function ProductsContent() {
     return () => {
       cancelled = true;
     };
-  }, [query]);
+  }, [query, retryKey]);
 
   function resetPage(fn: () => void) {
     return () => {
@@ -162,6 +166,20 @@ function ProductsContent() {
         <section>
           {loading ? (
             <Spinner label="Loading products…" />
+          ) : failure ? (
+            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-4 text-sm text-red-800" role="alert">
+              <p className="font-semibold">
+                {failure.kind === 'network'
+                  ? 'Could not reach the Shopverse server.'
+                  : `Products could not be loaded (server error${failure.kind === 'api' ? `, HTTP ${failure.status}` : ''}).`}
+              </p>
+              <p className="mt-1">
+                {failure.kind === 'network'
+                  ? 'The product catalogue request never reached the server. Check the application server and your connection, then retry.'
+                  : 'The catalogue request was answered with an error, usually a server-side database problem. This is not a filter mismatch — retry once the server is healthy.'}
+              </p>
+              <Button variant="outline" className="mt-3 bg-white" onClick={() => setRetryKey((k) => k + 1)}>Retry</Button>
+            </div>
           ) : products.length === 0 ? (
             <EmptyState title="No products match your filters" body="Try a different search term, category or price range." />
           ) : (

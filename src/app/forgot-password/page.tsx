@@ -10,6 +10,7 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [demoToken, setDemoToken] = useState<string | null>(null);
+  const [requested, setRequested] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent) {
@@ -22,6 +23,7 @@ export default function ForgotPasswordPage() {
         body: JSON.stringify({ email: email.trim().toLowerCase() }),
       });
       setDemoToken(data.demoToken ?? null);
+      setRequested(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not request a reset');
     } finally {
@@ -42,6 +44,16 @@ export default function ForgotPasswordPage() {
               <Link href={`/reset-password?token=${encodeURIComponent(demoToken)}`} className="block text-center text-sm font-medium text-brand-700 hover:underline">
                 Continue to reset password →
               </Link>
+            </div>
+          ) : requested ? (
+            <div className="space-y-3">
+              <SuccessBanner message="If an account exists for that email, a password reset token has been generated." />
+              <p className="text-sm text-gray-600">
+                This deployment does not email reset tokens automatically. If you are the account owner and
+                still have access, you can ask support for help from{' '}
+                <Link href="/account/support" className="font-medium text-brand-700 hover:underline">Customer Support</Link>{' '}
+                after signing in, or contact the store administrator.
+              </p>
             </div>
           ) : (
             <form onSubmit={submit} className="space-y-4">
