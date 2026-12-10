@@ -1,5 +1,7 @@
 # Shopverse API Documentation
 
+For the complete route inventory, DTO/schema catalog, service boundaries, and communication flow, see [API & Service Communication Contracts](../.github/modernize/assessment/engines/facts/api-service-contracts.md).
+
 Base URL: `http://localhost:3000/api` · Auth: `Authorization: Bearer <JWT>` or the `shopverse_token` httpOnly cookie set at login.
 
 ## Conventions
