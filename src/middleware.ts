@@ -52,7 +52,7 @@ async function handleShopverse(req: NextRequest): Promise<NextResponse> {
   }
   if (pathname.startsWith('/admin')) {
     if (!payload || (payload.role !== 'ADMIN' && payload.role !== 'SUPPORT_AGENT')) {
-      const url = new URL('/login', req.url);
+      const url = new URL('/admin/login', req.url);
       url.searchParams.set('next', pathname);
       return NextResponse.redirect(url);
     }
