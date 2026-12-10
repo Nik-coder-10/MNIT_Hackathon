@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api-client';
 import { PageShell } from '@/components/layout';
-import { Button, Card, ErrorBanner, Input, Label, PageHeader, SuccessBanner } from '@/components/ui';
+import { Button, Card, ErrorBanner, friendlyErrorMessage, Input, Label, PageHeader, SuccessBanner } from '@/components/ui';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -25,7 +25,7 @@ export default function ForgotPasswordPage() {
       setDemoToken(data.demoToken ?? null);
       setRequested(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not request a reset');
+      setError(friendlyErrorMessage(err, 'Could not request a reset. Please try again.'));
     } finally {
       setBusy(false);
     }

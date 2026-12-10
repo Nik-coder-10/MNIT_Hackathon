@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { PageShell } from '@/components/layout';
-import { Button, Card, ErrorBanner, Input, Label, PageHeader } from '@/components/ui';
+import { Button, Card, ErrorBanner, friendlyErrorMessage, Input, Label, PageHeader, PasswordInput } from '@/components/ui';
 import { useAuth } from '@/components/providers';
 
 export default function RegisterPage() {
@@ -13,6 +13,7 @@ export default function RegisterPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [phone, setPhone] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -20,13 +21,17 @@ export default function RegisterPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
     setBusy(true);
     try {
       await register(name.trim(), email.trim().toLowerCase(), password, phone.trim() || undefined);
       router.push('/account');
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not create account');
+      setError(friendlyErrorMessage(err, 'Could not create your account. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -53,7 +58,12 @@ export default function RegisterPage() {
             </div>
             <div>
               <Label htmlFor="reg-password">Password</Label>
-              <Input id="reg-password" type="password" required autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="8+ characters, with a letter and a number" />
+              <PasswordInput id="reg-password" required autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Create a password" />
+              <p className="mt-1 text-xs text-gray-400">At least 8 characters, including a letter and a number.</p>
+            </div>
+            <div>
+              <Label htmlFor="reg-confirm">Confirm password</Label>
+              <PasswordInput id="reg-confirm" required autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Repeat your password" />
             </div>
             <Button type="submit" className="w-full py-2.5" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</Button>
           </form>

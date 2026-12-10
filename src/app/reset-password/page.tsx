@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api-client';
 import { PageShell } from '@/components/layout';
-import { Button, Card, ErrorBanner, Input, Label, PageHeader, Spinner, SuccessBanner } from '@/components/ui';
+import { Button, Card, ErrorBanner, friendlyErrorMessage, Input, Label, PageHeader, PasswordInput, Spinner, SuccessBanner } from '@/components/ui';
 
 function ResetForm() {
   const params = useSearchParams();
@@ -30,7 +30,7 @@ function ResetForm() {
       setDone(true);
       setTimeout(() => router.push('/login'), 1200);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not reset password');
+      setError(friendlyErrorMessage(err, 'Could not reset your password. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -52,11 +52,11 @@ function ResetForm() {
               </div>
               <div>
                 <Label htmlFor="rp-password">New password</Label>
-                <Input id="rp-password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="8+ characters, letter + number" />
+                <PasswordInput id="rp-password" required autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="8+ characters, letter + number" />
               </div>
               <div>
                 <Label htmlFor="rp-confirm">Confirm new password</Label>
-                <Input id="rp-confirm" type="password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+                <PasswordInput id="rp-confirm" required autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Repeat your new password" />
               </div>
               <Button type="submit" className="w-full" disabled={busy}>{busy ? 'Resetting…' : 'Reset password'}</Button>
             </form>
