@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { BarChart3, LifeBuoy, MessageSquare, Package, RotateCcw, ShoppingBag, Star, Users } from 'lucide-react';
+import { BarChart3, Flag, LifeBuoy, MessageSquare, Package, RotateCcw, ShoppingBag, Star, Users } from 'lucide-react';
 import { PageShell } from '@/components/layout';
 import { Spinner } from '@/components/ui';
 import { useAuth } from '@/components/providers';
@@ -15,7 +15,8 @@ const LINKS = [
   { href: '/admin/products', label: 'Products', icon: Package },
   { href: '/admin/orders', label: 'Orders', icon: ShoppingBag },
   { href: '/admin/refunds', label: 'Refunds', icon: RotateCcw },
-  { href: '/admin/complaints', label: 'Complaints', icon: Users },
+  { href: '/admin/complaints', label: 'Complaints', icon: Flag },
+  { href: '/admin/users', label: 'User Management', icon: Users },
   { href: '/admin/support', label: 'Support Tickets', icon: LifeBuoy },
   { href: '/admin/team', label: 'Team Communication', icon: MessageSquare },
   { href: '/admin/reviews', label: 'Review Moderation', icon: Star },
