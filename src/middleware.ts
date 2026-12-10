@@ -45,6 +45,11 @@ async function handleShopverse(req: NextRequest): Promise<NextResponse> {
   }
 
   // --- Admin pages --------------------------------------------------------
+  // /admin/login is the staff-only portal sign-in; it must be reachable
+  // while logged out (the page itself enforces ADMIN/SUPPORT_AGENT roles).
+  if (pathname === '/admin/login') {
+    return NextResponse.next();
+  }
   if (pathname.startsWith('/admin')) {
     if (!payload || (payload.role !== 'ADMIN' && payload.role !== 'SUPPORT_AGENT')) {
       const url = new URL('/login', req.url);

@@ -28,9 +28,16 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const isStaff = user?.role === 'ADMIN' || user?.role === 'SUPPORT_AGENT';
 
+  const isAdminLogin = pathname === '/admin/login';
+
   useEffect(() => {
-    if (!loading && !isStaff) router.replace('/login?next=/admin');
-  }, [loading, isStaff, router]);
+    if (!isAdminLogin && !loading && !isStaff) router.replace('/admin/login?next=/admin');
+  }, [loading, isStaff, router, isAdminLogin]);
+
+  // The staff portal sign-in renders bare (no admin shell, no guard).
+  if (isAdminLogin) {
+    return <>{children}</>;
+  }
 
   if (loading || !isStaff) {
     return (

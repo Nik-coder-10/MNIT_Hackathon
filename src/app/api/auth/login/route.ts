@@ -7,6 +7,7 @@ import { verifyPassword } from '@/lib/auth/password';
 import { signToken, TOKEN_COOKIE } from '@/lib/auth/jwt';
 import { rateLimit } from '@/lib/api/rate-limit';
 import { loginSchema } from '@/lib/validations';
+import { logAudit } from '@/services/audit.service';
 
 export const POST = apiHandler(async (req: NextRequest) => {
   rateLimit({ key: 'login', limit: 15, windowMs: 60_000, req });
@@ -20,6 +21,15 @@ export const POST = apiHandler(async (req: NextRequest) => {
     throw Errors.unauthorized('Invalid email or password');
   }
   if (!user.isActive) throw Errors.forbidden('This account is disabled');
+
+  await logAudit({
+    actor: { id: user.id, name: user.name, email: user.email, role: user.role.name, isActive: user.isActive },
+    action: 'LOGIN_SUCCESS',
+    entity: 'User',
+    entityId: user.id,
+    details: { role: user.role.name },
+    req,
+  });
 
   const token = await signToken({
     sub: user.id,

@@ -53,6 +53,9 @@ function LoginForm() {
             <Link href="/forgot-password" className="text-brand-700 hover:underline">Forgot password?</Link>
             <Link href="/register" className="text-brand-700 hover:underline">Create account</Link>
           </div>
+          <p className="mt-3 text-center text-xs text-gray-400">
+            Staff member? <Link href="/admin/login" className="font-medium text-gray-600 hover:text-brand-700 hover:underline">Admin portal sign-in →</Link>
+          </p>
           {process.env.NODE_ENV !== 'production' ? (
             <div className="mt-5 rounded-md bg-gray-50 p-3 text-xs leading-relaxed text-gray-500">
               Demo accounts (local dev only) — Admin: admin@shopverse.local / Admin@123 · Support: support@shopverse.local / Support@123 · Customer: customer@shopverse.local / Customer@123
